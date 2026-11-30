@@ -7,7 +7,7 @@ import type { Session } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabaseBrowser } from "@/lib/supabase-public-api";
 
 type Role = "admin" | "manager" | "staff";
-type AdminContext = { session: Session; roles: Role[]; canManage: boolean };
+type AdminContext = { session: Session; roles: Role[]; canManage: boolean; readOnly: boolean };
 const Context = createContext<AdminContext | null>(null);
 
 export function useAdmin() {
@@ -16,9 +16,14 @@ export function useAdmin() {
   return value;
 }
 
+// 作品集展示用：面試官可用的「唯讀」體驗帳號（staff 角色）。兩個變數都設定才會顯示提示框。
+const DEMO_EMAIL = process.env.NEXT_PUBLIC_DEMO_ADMIN_EMAIL ?? "";
+const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_ADMIN_PASSWORD ?? "";
+
 function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const hasDemo = Boolean(DEMO_EMAIL && DEMO_PASSWORD);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async (event: React.FormEvent) => {
@@ -30,6 +35,12 @@ function LoginForm() {
   };
   return <form className="admin-login" onSubmit={submit}>
     <h1>鴻萊後台登入</h1>
+    {hasDemo && <div className="admin-demo-hint">
+      <p className="admin-demo-title">作品展示・訪客體驗帳號</p>
+      <dl><dt>帳號</dt><dd>{DEMO_EMAIL}</dd><dt>密碼</dt><dd>{DEMO_PASSWORD}</dd></dl>
+      <p className="admin-demo-note">此帳號為唯讀權限：可瀏覽詢價、報價、訂單與工作單流程，無法修改資料或寄出信件。</p>
+      <button className="button button-secondary" onClick={() => { setEmail(DEMO_EMAIL); setPassword(DEMO_PASSWORD); }} type="button">一鍵帶入帳密</button>
+    </div>}
     <label htmlFor="admin-email">Email</label><input autoComplete="username" id="admin-email" onChange={(event) => setEmail(event.target.value)} required type="email" value={email} />
     <label htmlFor="admin-password">密碼</label><input autoComplete="current-password" id="admin-password" onChange={(event) => setPassword(event.target.value)} required type="password" value={password} />
     <button className="button button-primary" disabled={busy} type="submit">{busy ? "登入中…" : "登入"}</button>
@@ -40,6 +51,7 @@ function LoginForm() {
 export function AdminShell({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [roles, setRoles] = useState<Role[] | null>(null);
+  const [readOnly, setReadOnly] = useState(false);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) { const timer = window.setTimeout(() => setSession(null), 0); return () => window.clearTimeout(timer); }
@@ -51,7 +63,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!session) return;
-    supabaseBrowser().from("user_roles").select("role").eq("user_id", session.user.id).then(({ data }) => setRoles((data ?? []).map((row) => row.role as Role)));
+    const client = supabaseBrowser();
+    Promise.all([
+      client.from("user_roles").select("role").eq("user_id", session.user.id),
+      client.from("profiles").select("is_read_only").eq("user_id", session.user.id).maybeSingle(),
+    ]).then(([{ data }, { data: profile }]) => {
+      setReadOnly(Boolean(profile?.is_read_only));
+      setRoles((data ?? []).map((row) => row.role as Role));
+    });
   }, [session]);
 
   if (!isSupabaseConfigured()) return <main className="admin-page page-container"><p className="admin-empty">網站尚未設定 Supabase 連線（NEXT_PUBLIC_SUPABASE_URL／PUBLISHABLE_KEY），後台無法使用。</p></main>;
@@ -59,10 +78,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
   if (!session) return <main className="admin-page page-container"><LoginForm /></main>;
   if (!roles?.length) return <main className="admin-page page-container"><div className="admin-login"><h1>沒有後台權限</h1><p>此帳號尚未被授予後台角色，請聯絡管理員。</p><button className="button button-secondary" onClick={() => supabaseBrowser().auth.signOut()} type="button">登出</button></div></main>;
 
-  const canManage = roles.includes("admin") || roles.includes("manager");
-  return <Context.Provider value={{ session, roles, canManage }}>
+  const canManage = !readOnly && (roles.includes("admin") || roles.includes("manager"));
+  return <Context.Provider value={{ session, roles, canManage, readOnly }}>
     <main className="admin-page page-container">
-      <nav className="admin-nav no-print"><Link href={`${ADMIN_BASE}/`}>後台首頁</Link><Link href={`${ADMIN_BASE}/analytics/`}>品項分析</Link><span>{session.user.email}（{roles.join("、")}）</span><button className="text-button" onClick={() => supabaseBrowser().auth.signOut()} type="button">登出</button></nav>
+      <nav className="admin-nav no-print"><Link href={`${ADMIN_BASE}/`}>後台首頁</Link><Link href={`${ADMIN_BASE}/analytics/`}>品項分析</Link><span>{session.user.email}（{readOnly ? "唯讀展示" : roles.join("、")}）</span><button className="text-button" onClick={() => supabaseBrowser().auth.signOut()} type="button">登出</button></nav>
+      {readOnly && <p className="admin-readonly-banner no-print">目前為唯讀展示模式：可瀏覽所有流程，但無法修改資料或寄出信件。</p>}
       {children}
     </main>
   </Context.Provider>;

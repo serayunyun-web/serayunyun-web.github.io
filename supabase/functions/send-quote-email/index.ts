@@ -27,9 +27,9 @@ Deno.serve(async (request) => {
     if (userError || !userData.user) return response(origin, 401, { error: "unauthorized" });
     const [{ data: roles }, { data: profile }] = await Promise.all([
       client.from("user_roles").select("role").eq("user_id", userData.user.id).in("role", ["admin", "manager"]),
-      client.from("profiles").select("is_active").eq("user_id", userData.user.id).maybeSingle(),
+      client.from("profiles").select("is_active, is_read_only").eq("user_id", userData.user.id).maybeSingle(),
     ]);
-    if (!roles?.length || !profile?.is_active) return response(origin, 403, { error: "forbidden" });
+    if (!roles?.length || !profile?.is_active || profile.is_read_only) return response(origin, 403, { error: "forbidden" });
 
     const body = await request.json() as JsonObject;
     const quoteId = uuid(body, "quoteId");

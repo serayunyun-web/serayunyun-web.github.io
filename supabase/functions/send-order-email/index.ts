@@ -31,9 +31,9 @@ Deno.serve(async (request) => {
     const allowed = kind === "paid" ? ["admin", "manager", "staff"] : ["admin", "manager"];
     const [{ data: roles }, { data: profile }] = await Promise.all([
       client.from("user_roles").select("role").eq("user_id", userData.user.id).in("role", allowed),
-      client.from("profiles").select("is_active").eq("user_id", userData.user.id).maybeSingle(),
+      client.from("profiles").select("is_active, is_read_only").eq("user_id", userData.user.id).maybeSingle(),
     ]);
-    if (!roles?.length || !profile?.is_active) return response(origin, 403, { error: "forbidden" });
+    if (!roles?.length || !profile?.is_active || profile.is_read_only) return response(origin, 403, { error: "forbidden" });
 
     if (kind === "paid") return response(origin, 200, await sendPaidOrderEmail(client, workOrderId));
 

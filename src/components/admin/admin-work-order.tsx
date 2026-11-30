@@ -19,7 +19,7 @@ const nextStatus: Record<string, string> = { scheduled: "in_production", in_prod
 const confirmErrors: Record<string, string> = { forbidden: "確認訂單需要 manager 以上權限。", already_confirmed: "這筆訂單已經確認過了。", "invalid:due_date": "請填寫交期。" };
 
 export function AdminWorkOrder() {
-  const { session, canManage } = useAdmin();
+  const { session, canManage, readOnly } = useAdmin();
   const [record, setRecord] = useState<Row | null>(null);
   const [loadError, setLoadError] = useState("");
   const [assignee, setAssignee] = useState("");
@@ -95,7 +95,7 @@ export function AdminWorkOrder() {
       <h2>{pending ? "確認訂單內容" : "訂單處理"}</h2>
       <dl className="admin-dl">
         <div><dt>付款</dt><dd>{paid ? `${record.snapshot.payment?.method ?? "LINE Pay（示範）"}・已付款 ${dateTime(record.orders?.paid_at)}` : "正式報價確認（未線上付款）"}</dd></div>
-        <div><dt>訂單明細信</dt><dd>{record.orders?.customer_email_sent_at ? `已寄出 ${dateTime(record.orders.customer_email_sent_at)}` : "未寄出"} {paid && <button className="text-button" disabled={busy} onClick={() => resend("paid")} type="button">重寄</button>}</dd></div>
+        <div><dt>訂單明細信</dt><dd>{record.orders?.customer_email_sent_at ? `已寄出 ${dateTime(record.orders.customer_email_sent_at)}` : "未寄出"} {paid && <button className="text-button" disabled={busy || readOnly} onClick={() => resend("paid")} type="button">重寄</button>}</dd></div>
         {!pending && <div><dt>交期通知</dt><dd>{record.confirmation_email_sent_at ? `已寄出 ${dateTime(record.confirmation_email_sent_at)}` : "未寄出"} {canManage && <button className="text-button" disabled={busy} onClick={() => resend("confirmed")} type="button">重寄交期通知</button>}</dd></div>}
         {record.confirmed_at && <div><dt>確認時間</dt><dd>{dateTime(record.confirmed_at)}</dd></div>}
       </dl>
@@ -110,15 +110,15 @@ export function AdminWorkOrder() {
         <div className="admin-inline-actions">
           <button className="button button-primary" disabled={busy || !canManage} onClick={confirm} type="button">{busy ? "處理中…" : "確認訂單並寄交期通知"}</button>
         </div>
-        {!canManage && <p className="admin-muted">確認訂單需要 manager 以上權限。</p>}
+        {!canManage && <p className="admin-muted">{readOnly ? "唯讀展示帳號無法確認訂單。" : "確認訂單需要 manager 以上權限。"}</p>}
       </> : <>
         <div className="admin-form-row">
           <label>負責人<input onChange={(event) => setAssignee(event.target.value)} value={assignee} /></label>
           <label className="admin-wide">內部製作備註<textarea onChange={(event) => setNotes(event.target.value)} rows={2} value={notes} /></label>
         </div>
         <div className="admin-inline-actions">
-          {next && <button className="button button-primary" disabled={busy} onClick={() => save(next)} type="button">改為「{workOrderStatusLabels[next]}」</button>}
-          <button className="button button-secondary" disabled={busy} onClick={() => save(record.status)} type="button">只儲存負責人與備註</button>
+          {next && <button className="button button-primary" disabled={busy || readOnly} onClick={() => save(next)} type="button">改為「{workOrderStatusLabels[next]}」</button>}
+          <button className="button button-secondary" disabled={busy || readOnly} onClick={() => save(record.status)} type="button">只儲存負責人與備註</button>
         </div>
       </>}
       <div className="admin-inline-actions">

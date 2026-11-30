@@ -1409,6 +1409,15 @@ html:has(dialog[open]) .paw-cursor-canvas { display: none; }
 .admin-page { padding-block: 2rem 4rem; }
 .admin-login { display: grid; gap: .6rem; width: min(420px, 100%); margin: 3rem auto; border: 1px solid #d4d0c7; border-radius: 22px 8px; background: var(--white); padding: 2rem; }
 .admin-login h1 { margin: 0 0 .5rem; font-family: var(--font-display); }
+.admin-demo-hint { display: grid; gap: .5rem; margin-bottom: .6rem; border: 1px dashed var(--teal-deep); border-radius: 14px 6px; padding: 1rem 1.1rem; }
+.admin-demo-hint p { margin: 0; }
+.admin-demo-title { color: var(--teal-deep); font-weight: 700; }
+.admin-demo-hint dl { display: grid; grid-template-columns: auto 1fr; gap: .2rem .8rem; margin: 0; }
+.admin-demo-hint dt { color: #6b675f; }
+.admin-demo-hint dd { margin: 0; font-family: ui-monospace, monospace; word-break: break-all; }
+.admin-demo-note { color: #6b675f; font-size: .88rem; }
+.admin-demo-hint .button { justify-self: start; }
+.admin-readonly-banner { margin: 0 0 1rem; border-left: 3px solid var(--teal-deep); background: var(--white); padding: .65rem 1rem; color: var(--teal-deep); font-weight: 700; }
 .admin-login input, .admin-toolbar input, .admin-toolbar select, .admin-form-row input, .admin-form-row textarea, .admin-quote-table input, .admin-callout input { min-height: 42px; border: 1px solid #c8c5bd; border-radius: 9px 4px; background: var(--white); padding: .4rem .65rem; font: inherit; }
 .admin-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.2rem; margin-bottom: 1.2rem; border-bottom: 1px solid #ddd9ca; padding-bottom: .8rem; font-size: .85rem; }
 .admin-nav span { margin-left: auto; color: var(--muted); }

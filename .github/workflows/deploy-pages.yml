@@ -40,6 +40,9 @@ jobs:
           # 若在 repo Variables 設了同名變數，會優先使用 Variables。
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL || 'https://ortxroasrfomdmfctkmm.supabase.co' }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_gYrr_78DuEJgqo1ztvnnvQ_-kzBriCV' }}
+          # 作品集用的唯讀體驗帳號（staff 角色），會公開顯示在後台登入頁；在 repo Variables 設定，沒設就不顯示。
+          NEXT_PUBLIC_DEMO_ADMIN_EMAIL: ${{ vars.NEXT_PUBLIC_DEMO_ADMIN_EMAIL }}
+          NEXT_PUBLIC_DEMO_ADMIN_PASSWORD: ${{ vars.NEXT_PUBLIC_DEMO_ADMIN_PASSWORD }}
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
